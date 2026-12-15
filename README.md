@@ -18,7 +18,7 @@ bash tools/setup.sh
 bash tools/maintain.sh
 ```
 
-5. 保存并运行环境安装。日志末尾应出现 `PASS`。如果缺少 .agents，先修复上传。出现下载错误时检查安装阶段能否访问 Ubuntu 软件源、npm、PyPI、github.com 和 release-assets.githubusercontent.com。自定义镜像需要 apt 安装权限或预装系统包。不要把上面两行放进同一个安装框。
+5. 保存并运行环境安装。日志末尾应出现 `PASS`。如果缺少 .agents，先修复上传。出现下载错误时检查安装阶段能否访问 Ubuntu 软件源和 npm。自定义镜像需要 apt 安装权限或预装系统包。不要把上面两行放进同一个安装框。
 
 ## 开始制作
 
@@ -37,14 +37,13 @@ bash tools/maintain.sh
 | fontconfig、fonts-noto-cjk | 缺失时由 apt 安装。字幕使用 Noto Sans CJK SC |
 | @napi-rs/canvas 0.1.100 | npm ci 按 package-lock.json 安装本地绘图引擎及平台二进制包 |
 | Python 标准库 | 预算登记、素材快照和接戏检查 |
-| ZipVoice 标准版 FP32 | sherpa-onnx CPU 推理，中文角色对白、旁白和画外音统一使用本地 ZipVoice |
-| Vocos、FFmpeg | 24 kHz 声码器，输出为单声道 48 kHz PCM WAV |
+| ElevenLabs API | 统一合成中文角色对白、旁白、画外音和剧中录音，FFmpeg 转换为单声道 48 kHz PCM WAV |
 
 ## 中文配音
 
-首次安装需联网下载约 744 MB 的模型和词表归档。安装器核对 SHA-256，将所需文件放在 `.cache/zipvoice`，Python 依赖安装在 `.venv`。后续推理和自检可离线运行。无 GPU 也能合成，长句在 CPU 上需要更多时间。安装脚本不自动配置生图服务。
+在云环境中手动设置任务运行时环境变量 `ELEVENLABS_API_KEY`，并允许访问 `api.elevenlabs.io`。不要在仓库、命令行或聊天中粘贴密钥。密钥需有语音合成权限。若使用 `npm run voice -- --list-voices` 查看可用声线，还需 Voices 读取权限。
 
-每个角色或旁白需要获准用于语音合成的参考 WAV 和对应逐字稿。使用 `npm run voice -- --help` 查看参数。详见[技能中的配音流程与示例](.agents/skills/make-suspense-drama/references/zipvoice.md)。缺少参考或合成失败时停止配音，不自动换用其他引擎。
+配音默认使用 ElevenLabs 的 `eleven_v3`，逐句发送中文台词，可能产生费用。先按角色和旁白选声，试听通过后固定 voice_id 与模型。密钥缺失或接口失败时暂停配音，禁止自动切换引擎。使用 `npm run voice -- --help` 查看参数。详见[技能中的配音流程和示例](.agents/skills/make-suspense-drama/references/elevenlabs.md)。
 
 ## 命令速查
 
@@ -60,6 +59,6 @@ bash tools/drama.sh 灯塔 status E01
 
 写好镜头模块后运行 `bash tools/drama.sh 灯塔 render shots/S001.mjs renders/S001-v1.mp4`。输出文件必须是新路径。模块接口见 [镜头与声音](.agents/skills/make-suspense-drama/references/direction.md)。使用包装脚本无需复制渲染器。在 shots 下导入动作库可用 `../../../.agents/skills/make-suspense-drama/scripts/motion.mjs`。
 
-自检使用临时素材验证关节计算、字体安装、预算默认值、30 帧视频和 48 kHz AAC 音频，完成后自动清理。配音自检使用模型随附样本实际合成短句，检查输出的 WAV 格式。自检使用 4 步，正式配音默认 16 步。renders 和 tmp 目录默认忽略，请单独保存成片。跨任务继续时确保源码、进度和授权素材已保存在持久位置。
+自检使用临时素材验证关节计算、字体安装、预算默认值、30 帧视频和 48 kHz AAC 音频，完成后自动清理。配音自检只检查命令入口和密钥是否存在。安装、维护和自检不会调用 ElevenLabs。运行 `npm test` 可额外使用模拟响应测试配音和 WAV 转换。renders 和 tmp 目录默认忽略，请单独保存成片。跨任务继续时确保源码、进度和授权素材已保存在持久位置。
 
 [云环境文档](https://developers.openai.com/codex/cloud/environments/) · [仓库技能文档](https://developers.openai.com/codex/skills/)

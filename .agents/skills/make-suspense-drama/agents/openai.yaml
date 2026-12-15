@@ -1,0 +1,13 @@
+interface:
+  display_name: 悬疑短漫剧制作
+  short_description: 用少量原画与代码制作悬疑短漫剧，保持跨镜头连续，逐镜验收
+  default_prompt: 用 $make-suspense-drama 将我的剧本做成悬疑动态漫，少生图、无视频模型，先完成剧本理解。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

@@ -2,6 +2,7 @@
   "name": "suspense-cloud", "version": "1.0.0", "private": true,
   "engines": {"node": ">=20"},
   "scripts": {
+    "voice": ".venv/bin/python .agents/skills/make-suspense-drama/scripts/zipvoice_tts.py",
     "doctor": "python3 tools/doctor.py",
     "test": "python3 tools/doctor.py",
     "render": "node .agents/skills/make-suspense-drama/scripts/render.mjs",

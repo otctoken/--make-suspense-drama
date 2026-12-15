@@ -1,5 +1,5 @@
 """Offline check. Temporary frames and audio are discarded."""
-import json, os, subprocess as sp, sys, tempfile
+import json, subprocess as sp, sys, tempfile, wave
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 skill = root / '.agents/skills/make-suspense-drama'
@@ -18,14 +18,24 @@ def test():
     require(int(run('node','-p','process.versions.node.split(".")[0]')) >= 20,'Node 20+ required')
     print('Node',run('node','-v'),'Canvas',actual,'Python',sys.version.split()[0])
     require('Noto Sans CJK SC' in run('fc-list',':lang=zh','family'),'Missing Noto Sans CJK SC')
-    if os.getenv('INSTALL_TTS','1') == '1':
-        py=root/'.venv/bin/python'
-        run(py,'-m','pip','check')
-        found={x.lower() for x in run(py,'-m','pip','freeze').splitlines()}
-        require(all(x.lower() in found for x in (root/'requirements.txt').read_text().splitlines() if x.strip()),'TTS dependencies changed')
-        print(run(root/'.venv/bin/edge-tts','--version'),'CLI only, no network request')
+    py=root/'.venv/bin/python'
+    run(py,'-m','pip','check')
+    found={x.lower().replace('_','-') for x in run(py,'-m','pip','freeze').splitlines()}
+    require(all(x.lower() in found for x in (root/'requirements.txt').read_text().splitlines() if x.strip()),'ZipVoice dependencies changed')
+    run('bash',scripts/'zipvoice_models.sh','--check')
     with tempfile.TemporaryDirectory() as tmp:
         d=Path(tmp)
+        # Model-bundled fixture for the offline smoke test only, never a cast voice.
+        prompt=root/'.cache/zipvoice/sherpa-onnx-zipvoice-zh-en-emilia/prompt.wav'
+        print('Testing ZipVoice Chinese inference on CPU...',flush=True)
+        run(py,scripts/'zipvoice_tts.py','--prompt-wav',prompt,
+            '--prompt-text','周日被我射熄火了，所以今天是周一。',
+            '--text','雨停了。','--steps','4','--output',d/'voice.wav')
+        with wave.open(str(d/'voice.wav'),'rb') as wav:
+            require((wav.getframerate(),wav.getsampwidth(),wav.getnchannels())==(48000,2,1)
+                    and wav.getnframes()>4800,'Unexpected ZipVoice WAV')
+        print('PASS: ZipVoice offline Chinese synthesis, 48 kHz mono PCM')
+
         run(sys.executable,scripts/'continuity.py','init',cwd=d)
         cfg=json.loads((d/'image-policy.json').read_text())
         require(cfg==dict(first=None,later=None,series=100,overrides={}),'Unexpected default budget')

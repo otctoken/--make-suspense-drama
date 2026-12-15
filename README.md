@@ -18,7 +18,7 @@ bash tools/setup.sh
 bash tools/maintain.sh
 ```
 
-5. 保存并运行环境安装。日志末尾应出现 `PASS`。如果缺少 .agents，先修复上传。出现下载错误时检查安装阶段能否访问 Ubuntu 软件源、npm 和 PyPI。自定义镜像需要 apt 安装权限或预装系统包。不要把上面两行放进同一个安装框。
+5. 保存并运行环境安装。日志末尾应出现 `PASS`。如果缺少 .agents，先修复上传。出现下载错误时检查安装阶段能否访问 Ubuntu 软件源、npm、PyPI、github.com 和 release-assets.githubusercontent.com。自定义镜像需要 apt 安装权限或预装系统包。不要把上面两行放进同一个安装框。
 
 ## 开始制作
 
@@ -37,9 +37,14 @@ bash tools/maintain.sh
 | fontconfig、fonts-noto-cjk | 缺失时由 apt 安装。字幕使用 Noto Sans CJK SC |
 | @napi-rs/canvas 0.1.100 | npm ci 按 package-lock.json 安装本地绘图引擎及平台二进制包 |
 | Python 标准库 | 预算登记、素材快照和接戏检查 |
-| Edge TTS 7.4.2 | 默认在 .venv 安装。requirements.txt 固定 Python 3.12 测试环境的依赖版本 |
+| ZipVoice 标准版 FP32 | sherpa-onnx CPU 推理，中文角色对白、旁白和画外音统一使用本地 ZipVoice |
+| Vocos、FFmpeg | 24 kHz 声码器，输出为单声道 48 kHz PCM WAV |
 
-渲染和自检可离线运行。Edge TTS 在线配音需要任务阶段另行允许相应服务联网，并会向外部服务发送待合成文本。无法联网时可用已有 WAV。仅使用已有配音时可在环境变量中设置 `INSTALL_TTS=0`，使安装和维护都跳过语音依赖。脚本不自动开通生图服务，也不需要把 API 密钥提交到仓库。可用的生图能力取决于任务环境。未使用 Remotion、Three.js、Blender 或 CUDA。
+## 中文配音
+
+首次安装需联网下载约 744 MB 的模型和词表归档。安装器核对 SHA-256，将所需文件放在 `.cache/zipvoice`，Python 依赖安装在 `.venv`。后续推理和自检可离线运行。无 GPU 也能合成，长句在 CPU 上需要更多时间。安装脚本不自动配置生图服务。
+
+每个角色或旁白需要获准用于语音合成的参考 WAV 和对应逐字稿。使用 `npm run voice -- --help` 查看参数。详见[技能中的配音流程与示例](.agents/skills/make-suspense-drama/references/zipvoice.md)。缺少参考或合成失败时停止配音，不自动换用其他引擎。
 
 ## 命令速查
 
@@ -55,6 +60,6 @@ bash tools/drama.sh 灯塔 status E01
 
 写好镜头模块后运行 `bash tools/drama.sh 灯塔 render shots/S001.mjs renders/S001-v1.mp4`。输出文件必须是新路径。模块接口见 [镜头与声音](.agents/skills/make-suspense-drama/references/direction.md)。使用包装脚本无需复制渲染器。在 shots 下导入动作库可用 `../../../.agents/skills/make-suspense-drama/scripts/motion.mjs`。
 
-自检使用临时素材验证关节计算、字体安装、预算默认值、30 帧视频和 48 kHz AAC 音频，完成后自动清理。它只检查配音客户端，不联网试听。renders 和 tmp 目录默认忽略，请单独保存成片。跨任务继续时确保源码、进度和授权素材已保存在持久位置。
+自检使用临时素材验证关节计算、字体安装、预算默认值、30 帧视频和 48 kHz AAC 音频，完成后自动清理。配音自检使用模型随附样本实际合成短句，检查输出的 WAV 格式。自检使用 4 步，正式配音默认 16 步。renders 和 tmp 目录默认忽略，请单独保存成片。跨任务继续时确保源码、进度和授权素材已保存在持久位置。
 
 [云环境文档](https://developers.openai.com/codex/cloud/environments/) · [仓库技能文档](https://developers.openai.com/codex/skills/)
